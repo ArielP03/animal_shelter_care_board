@@ -18,6 +18,7 @@
 #include <QVBoxLayout>
 #include <QVariant>
 #include <QWidget>
+#include <QFileDialog>
 
 #include <exception>
 #include <memory>
@@ -107,6 +108,7 @@ int main(int argc, char* argv[]) {
     const auto populateTaskTable = [&board](QTableWidget* table,
                                             bool unfinishedOnly,
                                             bool selectableTasks) {
+        table->clearSpans();
         table->setRowCount(0);
 
         for (const AnimalRecord& animal : board.animals()) {
@@ -217,6 +219,8 @@ int main(int argc, char* argv[]) {
     auto* checklistMenuButton = addMenuButton("View daily checklists");
     auto* completeMenuButton = addMenuButton("Mark a task complete");
     auto* unfinishedMenuButton = addMenuButton("View unfinished care");
+    auto* saveBoardButton = addMenuButton("Save records");
+    auto* loadBoardButton = addMenuButton("Load records");
     auto* exitButton = addMenuButton("Exit");
 
     auto* homeStatus = new QLabel();
@@ -262,6 +266,84 @@ int main(int argc, char* argv[]) {
     //exit button
     QObject::connect(exitButton, &QPushButton::clicked, &window,
                      &QMainWindow::close);
+    // Convert the filename to the correct Windows or Mac path type.
+    const auto nativePath = [](const QString& filename) {
+#ifdef _WIN32
+        return std::filesystem::path(filename.toStdWString());
+#else
+        return std::filesystem::path(filename.toStdString());
+#endif
+        };
+
+    // Save the current board.
+    QObject::connect(saveBoardButton, &QPushButton::clicked, &window, [&]() {
+        const QString filename = QFileDialog::getSaveFileName(
+            &window,
+            "Save care records",
+            "shelter_records.txt",
+            "Care records (*.txt);;All files (*)");
+
+        if (filename.isEmpty()) {
+            return; // User canceled.
+        }
+
+        try {
+            board.saveToFile(nativePath(filename));
+
+            homeStatus->setText("Records saved.");
+            QMessageBox::information(
+                &window, "Saved", "Care records saved.");
+        }
+        catch (const std::exception& error) {
+            QMessageBox::warning(
+                &window, "Could not save records",
+                QString::fromUtf8(error.what()));
+        }
+        });
+
+    // Load a saved board.
+    QObject::connect(loadBoardButton, &QPushButton::clicked, &window, [&]() {
+        const QString filename = QFileDialog::getOpenFileName(
+            &window,
+            "Load care records",
+            QString(),
+            "Care records (*.txt);;All files (*)");
+
+        if (filename.isEmpty()) {
+            return;
+        }
+
+        // Avoid replacing unsaved records without confirmation.
+        if (!board.animals().empty()) {
+            const auto answer = QMessageBox::question(
+                &window,
+                "Replace records?",
+                "Loading replaces current records. Save first if needed. Continue?",
+                QMessageBox::Yes | QMessageBox::No,
+                QMessageBox::No);
+
+            if (answer != QMessageBox::Yes) {
+                return;
+            }
+        }
+
+        try {
+            board.loadFromFile(nativePath(filename));
+
+            populateTaskTable(checklistTable, false, false);
+            populateTaskTable(completeTable, false, true);
+            populateTaskTable(unfinishedTable, true, false);
+
+            homeStatus->setText("Records loaded.");
+            QMessageBox::information(
+                &window, "Loaded", "Care records loaded.");
+        }
+        catch (const std::exception& error) {
+            QMessageBox::warning(
+                &window, "Could not load records",
+                QString::fromUtf8(error.what()));
+        }
+        });
 //add animal connections
     QObject::connect(saveAnimalButton, &QPushButton::clicked, &window, [&]() {
         const QString id = idInput->text().trimmed();

@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <filesystem>
 
 struct CareInstruction {
     std::string taskName;
@@ -52,6 +53,9 @@ public:
     void markTaskComplete(std::size_t taskIndex);
 
 private:
+    // Allows CareBoard to save and restore this animal's private data.
+    friend class CareBoard;
+
     std::string id_;
     std::string name_;
     std::string species_;
@@ -66,6 +70,8 @@ public:
     void generateDailyChecklists();
     void markTaskComplete(const std::string& animalId, std::size_t taskIndex);
     const std::vector<AnimalRecord>& animals() const;
+    void saveToFile(const std::filesystem::path& path) const;
+    void loadFromFile(const std::filesystem::path& path);
     void printDailyChecklists() const;
     void printUnfinishedCare() const;
 
