@@ -53,13 +53,14 @@ registerAnimal, generateDailyChecklists, markTaskComplete, printDailyChecklists,
 - **CareTask:** stores a category, task name, staff-entered details, and 
 completion status.
 
-### Planned, not implemented
+### Implementation notes
 
 - **Application rules:** `CareBoard` and the domain classes will continue to
   enforce validation and care-task status rules; GUI button handlers will
   call these domain operations rather than reimplementing the rules.
-- **File saving/loading:** a planned `CareBoardFileStore` module will
-  serialize and restore animal records, staff instructions, and task status.
+- **File saving/loading:** `CareBoardFileStore` is implemented in
+  `care_board_file_store.cpp` and serializes/restores animal records,
+  staff instructions, and task status.
   The application layer will pass data to/from this module; persistence is
   not implemented yet.
 - **GUI interactions:** a planned GUI view/controller will display animals,

@@ -7,6 +7,8 @@
 #include <vector>
 #include <filesystem>
 
+class CareBoardFileStore;
+
 struct CareInstruction {
     std::string taskName;
     std::string details;
@@ -51,10 +53,12 @@ public:
 
     void generateDailyChecklist();
     void markTaskComplete(std::size_t taskIndex);
+    void markTaskComplete(const std::string& taskName);
 
 private:
     // Allows CareBoard to save and restore this animal's private data.
     friend class CareBoard;
+    friend class CareBoardFileStore;
 
     std::string id_;
     std::string name_;
@@ -69,6 +73,8 @@ public:
     void registerAnimal(AnimalRecord animal);
     void generateDailyChecklists();
     void markTaskComplete(const std::string& animalId, std::size_t taskIndex);
+    void markTaskComplete(const std::string& animalId,
+                          const std::string& taskName);
     const std::vector<AnimalRecord>& animals() const;
     void saveToFile(const std::filesystem::path& path) const;
     void loadFromFile(const std::filesystem::path& path);
@@ -76,6 +82,7 @@ public:
     void printUnfinishedCare() const;
 
 private:
+    friend class CareBoardFileStore;
     std::vector<AnimalRecord> animals_;
 };
 

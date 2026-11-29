@@ -56,15 +56,13 @@ completion status.
   displays tasks and completion status, and marks selected tasks complete
   through the existing `CareBoard` operations.
 
-### Planned, not implemented
+### Implementation notes
 
-- **Application rules:** `CareBoard` and the domain classes will continue to
-  enforce validation and care-task status rules; GUI button handlers will
-  call these domain operations rather than reimplementing the rules.
-- **File saving/loading:** a planned `CareBoardFileStore` module will
-  serialize and restore animal records, staff instructions, and task status.
-  The application layer will pass data to/from this module; persistence is
-  not implemented yet.
+- **Application rules:** `CareBoard` and the domain classes enforce validation
+  and care-task status rules. GUI handlers call these domain operations rather
+  than reimplementing the rules.
+- **File saving/loading:** `CareBoardFileStore` separately serializes and
+  restores animal records, staff instructions, and task status.
 - **Future GUI improvements:** enter custom staff instructions in the GUI,
   search/filter animals, and save/load records between runs.
 - **Error handling:** reject missing animal IDs/names and duplicate IDs;
@@ -190,4 +188,84 @@ settings. Each Windows computer needs its own setup.
 
 Do not commit generated build folders, executables, or Qt DLLs.
 
+## COP 3003 implementation evidence
 
+### Team and scope
+
+- Team members: **Ariel and Aaron** (GitHub contribution history shows both accounts).
+- Named user: shelter volunteers.
+- Three useful application tasks:
+  1. Register animals.
+  2. Generate and review daily care checklists.
+  3. Mark tasks complete and review unfinished care.
+- Save/load is persistence support and is not counted as one of the three tasks.
+
+### Object lifetime
+
+`CareBoard` owns animals through `std::vector<AnimalRecord>`. `AnimalRecord` owns
+its care plan through `std::unique_ptr<CarePlan>`. Each derived care plan is
+destroyed automatically when the containing `AnimalRecord` is destroyed or when
+the animal is removed by the board's lifetime. Task and instruction vectors
+destroy their contents automatically. These compiler-generated lifetime rules
+require no custom destructor cleanup.
+
+### Polymorphism, overload, and template
+
+- `CarePlan` is abstract; `DogCarePlan` and `CatCarePlan` implement `generateDailyTasks`
+  with `override`.
+- `CareBoard::markTaskComplete` is overloaded by task index and by task name.
+  The GUI uses the task-name overload.
+- [find_by.h](/Users/ario/Project/animal_shelter_care_board/include/find_by.h)
+  provides a useful `findBy` template. It is used with `AnimalRecord` and
+  `CareTask` objects in [care_board.cpp](/Users/ario/Project/animal_shelter_care_board/src/care_board.cpp).
+
+### Persistence and errors
+
+[care_board_file_store.cpp](/Users/ario/Project/animal_shelter_care_board/src/care_board_file_store.cpp)
+contains saving/loading and file parsing separately from the GUI and application
+rules. Loading validates the entire file into a temporary board before replacing
+the current board, so a failed load preserves valid current data. Invalid input,
+unknown animals/tasks, duplicate IDs, and file failures raise exceptions caught
+at GUI boundaries and shown through Qt message boxes.
+
+### Development environment
+
+- Operating system: macOS and Windows.
+- IDE: Visual Studio Code/Visual Studio.
+- Compiler: Apple Clang on macOS or MSVC 2022 on Windows.
+- C++ standard: C++20.
+- Framework: Qt 6 Widgets.
+- Build system: CMake 3.20+.
+- Build/test result: `cmake --build build --target animal_shelter_care_board`
+  completes successfully in the project environment.
+
+Attach the required debugger screenshot to the final submission outside the
+repository if the course form requires it. The screenshot should show:
+1. the incorrect state or failing operation,
+2. the inspected variable/state in the debugger,
+3. the code correction,
+4. the repeated successful result.
+
+### Git and collaboration evidence
+
+Technical contributions are identifiable through the GitHub commit history.
+Each team member should use their own account, ensure repository access for the
+instructor, TA, and assigned reviewers, and retain confirmations of individual
+contributions for the final submission.
+
+### Individual review evidence
+
+The following items are submission artifacts and must be completed by the team:
+
+- a 3--4 minute code explanation recorded for each team member with an outside-team reviewer,
+- a distinct small change committed by each member,
+- two technical reviews completed by each member,
+- written responses to received technical feedback,
+- confidential self/team evaluations.
+
+### AI-use disclosure
+
+Copilot SDK in VS Code was used as an AI coding assistant for repository review,
+implementation, documentation, and build troubleshooting. As required by the
+course syllabus, team members must independently verify and explain all code
+and disclose this use in their individual submission materials.

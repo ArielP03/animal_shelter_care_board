@@ -149,6 +149,9 @@ int main(int argc, char* argv[]) {
                     animalIdItem->setData(
                         Qt::UserRole + 1,
                         QVariant::fromValue<qulonglong>(index));
+                    animalIdItem->setData(
+                        Qt::UserRole + 2,
+                        QString::fromStdString(task.taskName));
                 }
             }
         }
@@ -397,7 +400,8 @@ int main(int argc, char* argv[]) {
             selectedRow >= 0 ? completeTable->item(selectedRow, 0) : nullptr;
         if (selectedItem == nullptr ||
             !selectedItem->data(Qt::UserRole).isValid() ||
-            !selectedItem->data(Qt::UserRole + 1).isValid()) {
+            !selectedItem->data(Qt::UserRole + 1).isValid() ||
+            !selectedItem->data(Qt::UserRole + 2).isValid()) {
             QMessageBox::information(
                 &window, "Select a task",
                 "Select an unfinished checklist task first.");
@@ -406,10 +410,10 @@ int main(int argc, char* argv[]) {
 
         const std::string animalId =
             selectedItem->data(Qt::UserRole).toString().toStdString();
-        const std::size_t taskIndex = static_cast<std::size_t>(
-            selectedItem->data(Qt::UserRole + 1).toULongLong());
+        const std::string taskName =
+            selectedItem->data(Qt::UserRole + 2).toString().toStdString();
         try {
-            board.markTaskComplete(animalId, taskIndex);
+            board.markTaskComplete(animalId, taskName);
             populateTaskTable(completeTable, false, true);
             populateTaskTable(checklistTable, false, false);
             populateTaskTable(unfinishedTable, true, false);

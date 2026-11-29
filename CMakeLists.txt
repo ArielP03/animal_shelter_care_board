@@ -18,6 +18,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 add_executable(animal_shelter_care_board
 	src/main.cpp
 	src/care_board.cpp
+	src/care_board_file_store.cpp
 )
 
 target_include_directories(animal_shelter_care_board PRIVATE
