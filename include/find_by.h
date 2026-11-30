@@ -4,7 +4,8 @@
 
 #include <vector>
 
-// Template - works with different object types and matching rules - this version searches a read-only list
+// Template - works with different object types and matching rules - 
+// this version searches a read-only list
 template <typename T, typename Predicate>
 const T* findBy(const std::vector<T>& values, Predicate matches) {
     for (const T& value : values) {

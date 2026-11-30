@@ -12,4 +12,5 @@ SOURCES += \
 
 HEADERS += \
  include/care_board.h \
- include/care_board_file_store.h
+ include/care_board_file_store.h \
+ include/find_by.h
