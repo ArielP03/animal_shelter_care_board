@@ -7,7 +7,9 @@ INCLUDEPATH += include
 
 SOURCES += \
  src/care_board.cpp \
- src/main.cpp
+ src/main.cpp \
+ src/care_board_file_store.cpp
 
 HEADERS += \
- include/care_board.h
+ include/care_board.h \
+ include/care_board_file_store.h
