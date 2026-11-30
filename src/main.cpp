@@ -61,12 +61,14 @@ int main(int argc, char* argv[]) {
         new QLabel("Choose an option to manage routine animal care.");
     homeLayout->addWidget(homeTitle);
     homeLayout->addWidget(homeDescription);
+    
     // Creates the animal entry form
     auto addAnimalPage =
         makePage("Enter the animal's information below.");
     auto* idInput = new QLineEdit();
     auto* nameInput = new QLineEdit();
     auto* speciesInput = new QComboBox();
+
     // A dropdown menu showing options for dog or cat
     speciesInput->addItems({"Dog", "Cat"});
     auto* animalForm = new QFormLayout();

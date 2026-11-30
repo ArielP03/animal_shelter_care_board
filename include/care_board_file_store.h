@@ -11,7 +11,8 @@ class CareBoard;
 class CareBoardFileStore {
 public:
     // Saves the board without changing it
-	static void save(const CareBoard& board, // static means no CareBoardFileStore object is needed to call this function
+	static void save(const CareBoard& board,
+   // static means no CareBoardFileStore object is needed to call this function
                      const std::filesystem::path& path);
     // Loads file data into the supplied board
     static void load(CareBoard& board,

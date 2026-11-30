@@ -9,7 +9,8 @@
 #include <string>
 #include <utility>
 
-// These helper functions are only used in this file - placed in unnamed namespace to avoid name conflicts in other files
+// These helper functions are only used in this file - 
+// placed in unnamed namespace to avoid name conflicts in other files
 namespace {
 // Checks that the next file label is correct
 void expectToken(std::istream& input, const std::string& expected) {
