@@ -1,5 +1,6 @@
 #include "care_board.h"
 
+// Qt tools
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
@@ -27,16 +28,19 @@
 #include <vector>
 
 int main(int argc, char* argv[]) {
+    // Starts Qt and creates the apps data
     QApplication app(argc, argv);
     CareBoard board;
 
+    // Creates the main window
     QMainWindow window;
     window.setWindowTitle("Animal Shelter Care Board");
     window.resize(900, 650);
 
+    // Holds the pages and shows one at a time
     auto* pages = new QStackedWidget(&window);
     window.setCentralWidget(pages);
-// making pages
+    // Helper that creates a page with a heading and vertical layout - [pages] lets this lambda use the pages pointer
     const auto makePage = [pages](const QString& title) {
         auto* page = new QWidget();
         auto* layout = new QVBoxLayout(page);
@@ -44,9 +48,11 @@ int main(int argc, char* argv[]) {
         helpText->setWordWrap(true);
         layout->addWidget(helpText);
         pages->addWidget(page);
+        // First = page, second = layout
         return std::pair<QWidget*, QVBoxLayout*>(page, layout);
     };
 
+    // Creates the home page
     auto* homePage = new QWidget();
     auto* homeLayout = new QVBoxLayout(homePage);
     auto* homeTitle = new QLabel("Animal Shelter Care Board");
@@ -55,12 +61,13 @@ int main(int argc, char* argv[]) {
         new QLabel("Choose an option to manage routine animal care.");
     homeLayout->addWidget(homeTitle);
     homeLayout->addWidget(homeDescription);
-// addAnimalPage 
+    // Creates the animal entry form
     auto addAnimalPage =
         makePage("Enter the animal's information below.");
     auto* idInput = new QLineEdit();
     auto* nameInput = new QLineEdit();
     auto* speciesInput = new QComboBox();
+    // A dropdown menu showing options for dog or cat
     speciesInput->addItems({"Dog", "Cat"});
     auto* animalForm = new QFormLayout();
     animalForm->addRow("Animal ID:", idInput);
@@ -70,85 +77,98 @@ int main(int argc, char* argv[]) {
     auto* saveAnimalButton = new QPushButton("Add animal");
     addAnimalPage.second->addWidget(saveAnimalButton);
 
+    // These controls are created to be used in multiple pages, added to pages later
     auto* generateButton = new QPushButton("Generate checklists");
     auto* generateStatus = new QLabel();
     
-    auto checklistPage = makePage(
-        "Daily checklists");
+    // Creates the page showing all tasks using a table
+    auto checklistPage = makePage("Daily checklists");
     auto* checklistTable = new QTableWidget();
     checklistPage.second->addWidget(checklistTable);
 
-    auto completePage = makePage(
-        "Select an unfinished checklist task, then mark it complete.");
+    // Creates the page for marking a task as complete
+    auto completePage = makePage("Select an unfinished checklist task, then mark it complete.");
     auto* completeTable = new QTableWidget();
     auto* completeButton = new QPushButton("Mark selected task complete");
     completePage.second->addWidget(completeTable);
     completePage.second->addWidget(completeButton);
 
+    // Creates the page showing unfinished care
     auto unfinishedPage = makePage( "Review all care tasks that are not yet complete.");
     auto* unfinishedTable = new QTableWidget();
     unfinishedPage.second->addWidget(unfinishedTable);
 
     pages->addWidget(homePage);
-//table set up
+
+    // Gives all task tables the same columns and settings (table formatting)
     const auto configureTaskTable = [](QTableWidget* table) {
         table->setColumnCount(6);
         table->setHorizontalHeaderLabels(
             {"Animal ID", "Animal", "Species", "Task", "Details", "Status"});
+        // Makes the columns fill the table width
         table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+        // Allows one whole row to be selected
         table->setSelectionBehavior(QAbstractItemView::SelectRows);
         table->setSelectionMode(QAbstractItemView::SingleSelection);
+        // Users can't edit table cells directly
         table->setEditTriggers(QAbstractItemView::NoEditTriggers);
         table->verticalHeader()->setVisible(false);
     };
     configureTaskTable(checklistTable);
     configureTaskTable(completeTable);
     configureTaskTable(unfinishedTable);
-// populate table with tasks
-    const auto populateTaskTable = [&board](QTableWidget* table,
-                                            bool unfinishedOnly,
-                                            bool selectableTasks) {
+
+    // Fills a table using the board's current data
+    const auto populateTaskTable = [&board](QTableWidget* table, // [&board] uses the original board rather than a copy
+                                            bool unfinishedOnly, // hide completed tasks
+                                            bool selectableTasks) { // allow unfinished tasks to be selected
+        // Removes old merged cells and rows before refreshing
         table->clearSpans();
         table->setRowCount(0);
 
         for (const AnimalRecord& animal : board.animals()) {
-            for (std::size_t index = 0; index < animal.dailyTasks().size();
-                 ++index) {
+            for (std::size_t index = 0; index < animal.dailyTasks().size();++index) {
                 const CareTask& task = animal.dailyTasks()[index];
+                // Skips finished tasks when showing unfinished tasks
                 if (unfinishedOnly && task.completed) {
                     continue;
                 }
 
                 const int row = table->rowCount();
                 table->insertRow(row);
+                // Converts application data into Qt text
                 const QStringList values = {
                     QString::fromStdString(animal.id()),
                     QString::fromStdString(animal.name()),
                     QString::fromStdString(animal.species()),
-                    QString::fromStdString(task.category + " - " +
-                                           task.taskName),
+                    QString::fromStdString(task.category + " - " + task.taskName),
                     QString::fromStdString(task.details),
                     task.completed ? QString::fromUtf8("\xe2\x9c\x93 Done")
                                    : QStringLiteral("Pending")};
 
+                // Adds each value to its table cell
                 for (int column = 0; column < values.size(); ++column) {
                     auto* item = new QTableWidgetItem(values[column]);
+                    // Only unfinished tasks can be selected for completion
                     if (selectableTasks && !task.completed) {
-                        item->setFlags(Qt::ItemIsEnabled |
-                                       Qt::ItemIsSelectable);
+                        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
                     } else {
                         item->setFlags(Qt::ItemIsEnabled);
                     }
                     table->setItem(row, column, item);
                 }
 
+                // Stores hidden info for the completion button
                 if (selectableTasks && !task.completed) {
                     auto* animalIdItem = table->item(row, 0);
+                    // Animal ID
                     animalIdItem->setData(
                         Qt::UserRole, QString::fromStdString(animal.id()));
+                    // Task index
                     animalIdItem->setData(
                         Qt::UserRole + 1,
                         QVariant::fromValue<qulonglong>(index));
+                    // Task name used by the completion overload
                     animalIdItem->setData(
                         Qt::UserRole + 2,
                         QString::fromStdString(task.taskName));
@@ -156,6 +176,7 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        // Shows a message when no tasks match this view
         if (table->rowCount() == 0) {
             const int row = table->rowCount();
             table->insertRow(row);
@@ -163,16 +184,18 @@ int main(int argc, char* argv[]) {
                 "No tasks to display. Generate daily checklists first.");
             emptyItem->setFlags(Qt::ItemIsEnabled);
             table->setItem(row, 0, emptyItem);
+            // Makes the message stretch across all columns
             table->setSpan(row, 0, 1, table->columnCount());
         }
     };
-//back button and style
-    const auto addBackButton = [&pages, homePage](
-                                   QVBoxLayout* layout) {
+
+    // Adds a styled "Back to menu" button to a page
+    const auto addBackButton = [&pages, homePage](QVBoxLayout* layout) {
         auto* backButton = new QPushButton("Back to menu");
         layout->addWidget(backButton);
         backButton->setMinimumHeight(48);
         backButton->setMaximumWidth(300);
+        // Sets the button's normal and hover appearance
         backButton->setStyleSheet(
             "QPushButton {"
             "    background-color: #080808;"
@@ -184,6 +207,7 @@ int main(int argc, char* argv[]) {
             "}"
         );
         layout->setAlignment(Qt::AlignCenter);
+        // Runs this lambda when the button is clicked
         QObject::connect(backButton, &QPushButton::clicked, pages,
                          [pages, homePage]() { pages->setCurrentWidget(homePage); });
     };
@@ -193,10 +217,12 @@ int main(int argc, char* argv[]) {
     addBackButton(completePage.second);
     addBackButton(unfinishedPage.second);
 
+    // Helper for switching to a requested page
     const auto navigateTo = [pages](QWidget* page) {
         pages->setCurrentWidget(page);
     };
-//button styles
+
+    // Creates a styled home-menu button and returns it
     const auto addMenuButton = [homeLayout](const QString& title) {
         auto* button = new QPushButton(title);
         button->setMinimumHeight(48);
@@ -216,7 +242,8 @@ int main(int argc, char* argv[]) {
         homeLayout->setAlignment(Qt::AlignCenter);
         return button;
     };
-// menu buttons
+
+    // Creates the home-menu buttons
     auto* addMenuButtonWidget = addMenuButton("Add an animal");
     auto* generateMenuButton = addMenuButton("Generate daily checklists");
     auto* checklistMenuButton = addMenuButton("View daily checklists");
@@ -225,16 +252,17 @@ int main(int argc, char* argv[]) {
     auto* saveBoardButton = addMenuButton("Save records");
     auto* loadBoardButton = addMenuButton("Load records");
     auto* exitButton = addMenuButton("Exit");
-
+	// Displays short updates on the home page (ex: "Daily checklists generated.")
     auto* homeStatus = new QLabel();
     homeLayout->addWidget(homeStatus);
     homeLayout->addStretch();
-//add animal button
+
+    // [ADD ANIMAL] Opens the animal entry page
     QObject::connect(addMenuButtonWidget, &QPushButton::clicked, &window,
                      [navigateTo, addAnimalPage]() {
                          navigateTo(addAnimalPage.first);
                      });
-      // generate checklist button
+    // [GENERATE CHECKLISTS]Generates the checklists and refreshes all task tables - [&] lets lambda use needed variables by reference
     QObject::connect(generateMenuButton, &QPushButton::clicked, &window, [&]() {
         board.generateDailyChecklists();
 
@@ -245,28 +273,30 @@ int main(int argc, char* argv[]) {
         QMessageBox::information(
             &window, "Checklists", "Daily checklists generated.");
         });
-        // checklist button
+
+    // [VIEW CHECKLISTS] Refreshes and opens the daily checklist page
     QObject::connect(checklistMenuButton, &QPushButton::clicked, &window,
                      [navigateTo, checklistPage, &populateTaskTable,
                       checklistTable]() {
                          populateTaskTable(checklistTable, false, false);
                          navigateTo(checklistPage.first);
                      });
-     // complete task button
+
+    // [MARK TASK COMPLETE] Refreshes and opens the task completion page
     QObject::connect(completeMenuButton, &QPushButton::clicked, &window,
                      [navigateTo, completePage, &populateTaskTable,
                       completeTable]() {
                          populateTaskTable(completeTable, false, true);
                          navigateTo(completePage.first);
                      });
-    // unfinished care button
+	// [VIEW UNFINISHED CARE] Refreshes and opens the unfinished care page
     QObject::connect(unfinishedMenuButton, &QPushButton::clicked, &window,
                      [navigateTo, unfinishedPage, &populateTaskTable,
                       unfinishedTable]() {
                          populateTaskTable(unfinishedTable, true, false);
                          navigateTo(unfinishedPage.first);
                      });
-    //exit button
+    // [EXIT] Closes the app
     QObject::connect(exitButton, &QPushButton::clicked, &window,
                      &QMainWindow::close);
     // Convert the filename to the correct Windows or Mac path type.
@@ -286,6 +316,7 @@ int main(int argc, char* argv[]) {
             "shelter_records.txt",
             "Care records (*.txt);;All files (*)");
 
+        // Cancelling the diaglog leaves the board unchanged
         if (filename.isEmpty()) {
             return; // User canceled.
         }
@@ -298,6 +329,7 @@ int main(int argc, char* argv[]) {
                 &window, "Saved", "Care records saved.");
         }
         catch (const std::exception& error) {
+            // Shows the error reported by the saving code
             QMessageBox::warning(
                 &window, "Could not save records",
                 QString::fromUtf8(error.what()));
@@ -316,7 +348,7 @@ int main(int argc, char* argv[]) {
             return;
         }
 
-        // Avoid replacing unsaved records without confirmation.
+        // Asks before replacing a board that contains animals
         if (!board.animals().empty()) {
             const auto answer = QMessageBox::question(
                 &window,
@@ -333,6 +365,7 @@ int main(int argc, char* argv[]) {
         try {
             board.loadFromFile(nativePath(filename));
 
+            // Displays the newly loaded data
             populateTaskTable(checklistTable, false, false);
             populateTaskTable(completeTable, false, true);
             populateTaskTable(unfinishedTable, true, false);
@@ -342,15 +375,19 @@ int main(int argc, char* argv[]) {
                 &window, "Loaded", "Care records loaded.");
         }
         catch (const std::exception& error) {
+            // Displays the loading error to the user
             QMessageBox::warning(
                 &window, "Could not load records",
                 QString::fromUtf8(error.what()));
         }
         });
-//add animal connections
+
+	// Reads the form when Add animal is clicked, creates the animal, and returns to the home page
     QObject::connect(saveAnimalButton, &QPushButton::clicked, &window, [&]() {
+        // Removes spaces from the beginning and end
         const QString id = idInput->text().trimmed();
         const QString name = nameInput->text().trimmed();
+		// Gives quick feedback if required fields are empty
         if (id.isEmpty() || name.isEmpty()) {
             QMessageBox::warning(&window, "Missing information",
                                  "Enter both an animal ID and name.");
@@ -360,6 +397,7 @@ int main(int argc, char* argv[]) {
         const bool isDog = speciesInput->currentText() == "Dog";
         std::unique_ptr<CarePlan> plan;
         std::vector<CareInstruction> instructions;
+        // Chooses the care plan and starter instructions
         if (isDog) {
             plan = std::make_unique<DogCarePlan>();
             instructions = {{"Feeding", "Follow staff instructions."},
@@ -371,10 +409,12 @@ int main(int argc, char* argv[]) {
         }
 
         try {
+            // Converts Qt text and transfers the plan to the animal - CareBoard checks rules like dupe IDs
             board.registerAnimal(AnimalRecord(
                 id.toStdString(), name.toStdString(),
                 isDog ? "dog" : "cat", std::move(plan),
                 std::move(instructions)));
+            // Clears the form after a successful add
             idInput->clear();
             nameInput->clear();
             homeStatus->setText(QString("%1 was added.")
@@ -385,7 +425,7 @@ int main(int argc, char* argv[]) {
                                  QString::fromUtf8(error.what()));
         }
     });
-//task generation
+    // Handler for the extra generation button created above - not currently shown on layout
     QObject::connect(generateButton, &QPushButton::clicked, &window, [&]() {
         board.generateDailyChecklists();
         populateTaskTable(checklistTable, false, false);
@@ -393,11 +433,13 @@ int main(int argc, char* argv[]) {
         populateTaskTable(unfinishedTable, true, false);
         generateStatus->setText("Daily checklists generated.");
     });
-//task completion connections
+    // Completes the task selected in the table
     QObject::connect(completeButton, &QPushButton::clicked, &window, [&]() {
         const int selectedRow = completeTable->currentRow();
+        // Gets the first cell, or nullptr if no row is currently selected
         auto* selectedItem =
             selectedRow >= 0 ? completeTable->item(selectedRow, 0) : nullptr;
+        // Rejects rows without the hidden task info
         if (selectedItem == nullptr ||
             !selectedItem->data(Qt::UserRole).isValid() ||
             !selectedItem->data(Qt::UserRole + 1).isValid() ||
@@ -408,12 +450,15 @@ int main(int argc, char* argv[]) {
             return;
         }
 
+        // Reads the animal ID and task name stored in a row
         const std::string animalId =
             selectedItem->data(Qt::UserRole).toString().toStdString();
         const std::string taskName =
             selectedItem->data(Qt::UserRole + 2).toString().toStdString();
         try {
+            // Uses the overload that accepts a task name
             board.markTaskComplete(animalId, taskName);
+            // Updates every view after the change
             populateTaskTable(completeTable, false, true);
             populateTaskTable(checklistTable, false, false);
             populateTaskTable(unfinishedTable, true, false);
@@ -423,7 +468,9 @@ int main(int argc, char* argv[]) {
         }
     });
 
+    // Starts on the home page and displays the window
     pages->setCurrentWidget(homePage);
     window.show();
+    // Keeps the app running while listening for clicks and other events
     return app.exec();
 }
